@@ -1,15 +1,27 @@
-FROM python:3.12-slim
-
-ENV PYTHONDONTWRITEBYTECODE=1
-ENV PYTHONUNBUFFERED=1
+# Stage 1: Builder
+FROM python:3.12-slim AS builder
 
 WORKDIR /app
 
-RUN useradd --create-home --uid 10001 appuser
+RUN python -m venv /opt/venv
+
+ENV PATH="/opt/venv/bin:$PATH"
 
 COPY requirements.txt .
 
 RUN pip install --no-cache-dir -r requirements.txt
+
+
+# Stage 2: Production
+FROM python:3.12-slim AS production
+
+WORKDIR /app
+
+COPY --from=builder /opt/venv /opt/venv
+
+ENV PATH="/opt/venv/bin:$PATH"
+
+RUN useradd --create-home --uid 10001 appuser
 
 COPY --chown=appuser:appuser . .
 
