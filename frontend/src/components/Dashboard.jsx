@@ -1,4 +1,3 @@
-
 import { useCallback, useEffect, useMemo, useState } from "react";
 import {
   ApiError,
@@ -9,6 +8,8 @@ import {
 } from "../api.js";
 import TaskItem from "./TaskItem.jsx";
 
+const PAGE_SIZE = 10;
+
 const FILTERS = [
   { key: "all", label: "All" },
   { key: "active", label: "Active" },
@@ -18,6 +19,8 @@ const FILTERS = [
 export default function Dashboard({ token, onLogout }) {
   const [tasks, setTasks] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [loadingMore, setLoadingMore] = useState(false);
+  const [hasMore, setHasMore] = useState(false);
   const [error, setError] = useState("");
   const [filter, setFilter] = useState("all");
   const [search, setSearch] = useState("");
@@ -27,7 +30,6 @@ export default function Dashboard({ token, onLogout }) {
   const [newDescription, setNewDescription] = useState("");
   const [newDueDate, setNewDueDate] = useState("");
 
-  // Run an API action. A 401 means the token expired, so go back to login.
   const guard = useCallback(
     async (action) => {
       try {
@@ -38,28 +40,64 @@ export default function Dashboard({ token, onLogout }) {
         } else {
           setError(err.message);
         }
+
         return undefined;
       }
     },
     [onLogout]
   );
 
+  // Load the first page.
   useEffect(() => {
     let cancelled = false;
-    (async () => {
-      const data = await guard(() => listTasks(token));
-      if (!cancelled) {
-        if (data) setTasks(data);
-        setLoading(false);
+
+    async function loadInitialTasks() {
+      const data = await guard(() =>
+        listTasks(token, { skip: 0, limit: PAGE_SIZE })
+      );
+
+      if (cancelled) return;
+
+      if (data) {
+        setTasks(data);
+        setHasMore(data.length === PAGE_SIZE);
       }
-    })();
+
+      setLoading(false);
+    }
+
+    loadInitialTasks();
+
     return () => {
       cancelled = true;
     };
   }, [token, guard]);
 
+  // Load the next page without replacing existing tasks.
+  async function handleLoadMore() {
+    if (loadingMore || !hasMore) return;
+
+    setError("");
+    setLoadingMore(true);
+
+    const data = await guard(() =>
+      listTasks(token, {
+        skip: tasks.length,
+        limit: PAGE_SIZE,
+      })
+    );
+
+    if (data) {
+      setTasks((current) => [...current, ...data]);
+      setHasMore(data.length === PAGE_SIZE);
+    }
+
+    setLoadingMore(false);
+  }
+
   async function handleAdd(event) {
     event.preventDefault();
+
     const title = newTitle.trim();
     if (!title) return;
 
@@ -87,13 +125,19 @@ export default function Dashboard({ token, onLogout }) {
   async function changeTask(id, changes) {
     setError("");
     setBusyId(id);
+
     const updated = await guard(() => updateTask(token, id, changes));
+
     setBusyId(null);
 
     if (updated) {
-      setTasks((current) => current.map((t) => (t.id === id ? updated : t)));
+      setTasks((current) =>
+        current.map((task) => (task.id === id ? updated : task))
+      );
+
       return true;
     }
+
     return false;
   }
 
@@ -101,40 +145,56 @@ export default function Dashboard({ token, onLogout }) {
     changeTask(task.id, { is_completed: !task.is_completed });
 
   async function handleDelete(task) {
-    if (!window.confirm(`Delete "${task.title}"? This cannot be undone.`)) return;
+    if (!window.confirm(`Delete "${task.title}"? This cannot be undone.`)) {
+      return;
+    }
 
     setError("");
     setBusyId(task.id);
+
     const result = await guard(async () => {
       await deleteTask(token, task.id);
       return true;
     });
+
     setBusyId(null);
 
     if (result) {
-      setTasks((current) => current.filter((t) => t.id !== task.id));
+      setTasks((current) =>
+        current.filter((item) => item.id !== task.id)
+      );
     }
   }
 
   const counts = useMemo(() => {
-    const done = tasks.filter((t) => t.is_completed).length;
-    return { all: tasks.length, done, active: tasks.length - done };
+    const done = tasks.filter((task) => task.is_completed).length;
+
+    return {
+      all: tasks.length,
+      done,
+      active: tasks.length - done,
+    };
   }, [tasks]);
 
   const visible = useMemo(() => {
     const query = search.trim().toLowerCase();
-    const filtered = tasks.filter((t) => {
+
+    const filtered = tasks.filter((task) => {
       const matchesFilter =
-        filter === "active" ? !t.is_completed :
-        filter === "done" ? t.is_completed : true;
+        filter === "active"
+          ? !task.is_completed
+          : filter === "done"
+            ? task.is_completed
+            : true;
+
       const matchesSearch =
         !query ||
-        t.title.toLowerCase().includes(query) ||
-        (t.description || "").toLowerCase().includes(query);
+        task.title.toLowerCase().includes(query) ||
+        (task.description || "").toLowerCase().includes(query);
+
       return matchesFilter && matchesSearch;
     });
 
-    // newest first
     return [...filtered].sort(
       (a, b) => new Date(b.created_at) - new Date(a.created_at)
     );
@@ -155,6 +215,7 @@ export default function Dashboard({ token, onLogout }) {
           </span>
           <h1>Task Tracker</h1>
         </div>
+
         <button type="button" className="btn" onClick={() => onLogout()}>
           Log out
         </button>
@@ -163,13 +224,14 @@ export default function Dashboard({ token, onLogout }) {
       <main className="content">
         <section className="card">
           <h2>New task</h2>
+
           <form onSubmit={handleAdd} className="add-form">
             <label>
               Title
               <input
                 type="text"
                 value={newTitle}
-                onChange={(e) => setNewTitle(e.target.value)}
+                onChange={(event) => setNewTitle(event.target.value)}
                 maxLength={255}
                 placeholder="What needs to be done?"
                 required
@@ -182,7 +244,7 @@ export default function Dashboard({ token, onLogout }) {
               </span>
               <textarea
                 value={newDescription}
-                onChange={(e) => setNewDescription(e.target.value)}
+                onChange={(event) => setNewDescription(event.target.value)}
                 rows={2}
               />
             </label>
@@ -192,7 +254,7 @@ export default function Dashboard({ token, onLogout }) {
               <input
                 type="date"
                 value={newDueDate}
-                onChange={(e) => setNewDueDate(e.target.value)}
+                onChange={(event) => setNewDueDate(event.target.value)}
               />
             </label>
 
@@ -216,7 +278,7 @@ export default function Dashboard({ token, onLogout }) {
 
           <div
             className="progress-wrap"
-            aria-label={`${counts.done} of ${counts.all} tasks completed`}
+            aria-label={`${counts.done} of ${counts.all} loaded tasks completed`}
           >
             <div className="progress-label">
               <span>Completion progress</span>
@@ -227,6 +289,7 @@ export default function Dashboard({ token, onLogout }) {
                 %
               </strong>
             </div>
+
             <div className="progress-track">
               <div
                 className="progress-fill"
@@ -238,6 +301,10 @@ export default function Dashboard({ token, onLogout }) {
               />
             </div>
           </div>
+
+          <p className="muted">
+            Showing {tasks.length} loaded tasks
+          </p>
 
           <label className="search-label">
             <span className="sr-only">Search tasks</span>
@@ -273,7 +340,11 @@ export default function Dashboard({ token, onLogout }) {
           {loading ? (
             <p className="muted">Loading tasks...</p>
           ) : visible.length === 0 ? (
-            <p className="empty">{emptyText}</p>
+            <p className="empty">
+              {hasMore
+                ? "No matching tasks in the tasks loaded so far. Load more to search older tasks."
+                : emptyText}
+            </p>
           ) : (
             <ul className="task-list">
               {visible.map((task) => (
@@ -287,6 +358,19 @@ export default function Dashboard({ token, onLogout }) {
                 />
               ))}
             </ul>
+          )}
+
+          {!loading && hasMore && (
+            <div className="load-more">
+              <button
+                type="button"
+                className="btn"
+                onClick={handleLoadMore}
+                disabled={loadingMore}
+              >
+                {loadingMore ? "Loading..." : "Load more"}
+              </button>
+            </div>
           )}
         </section>
       </main>

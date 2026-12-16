@@ -1,5 +1,3 @@
-// Every call goes to /api/... In development Vite forwards it to FastAPI,
-// and in Docker nginx forwards it. The "/api" prefix is removed on the way.
 const BASE = "/api";
 
 export class ApiError extends Error {
@@ -9,16 +7,17 @@ export class ApiError extends Error {
   }
 }
 
-// FastAPI sends errors as {"detail": "text"} or, for validation errors,
-// {"detail": [{"loc": [...], "msg": "..."}]}. Turn both into one readable line.
 function messageFrom(data, fallback) {
   const detail = data && data.detail;
+
   if (typeof detail === "string") return detail;
+
   if (Array.isArray(detail)) {
     return detail
       .map((e) => `${(e.loc || []).slice(1).join(".") || "field"}: ${e.msg}`)
       .join("; ");
   }
+
   return fallback;
 }
 
@@ -30,15 +29,17 @@ async function request(path, { method = "GET", token, json, form } = {}) {
     headers["Content-Type"] = "application/json";
     body = JSON.stringify(json);
   }
+
   if (form) {
-    // The login endpoint expects form fields, not JSON.
     body = new URLSearchParams(form);
   }
+
   if (token) {
     headers.Authorization = `Bearer ${token}`;
   }
 
   let response;
+
   try {
     response = await fetch(`${BASE}${path}`, { method, headers, body });
   } catch {
@@ -48,10 +49,11 @@ async function request(path, { method = "GET", token, json, form } = {}) {
   if (response.status === 204) return null;
 
   let data = null;
+
   try {
     data = await response.json();
   } catch {
-    // not JSON, keep data as null
+    // Response was not JSON.
   }
 
   if (!response.ok) {
@@ -60,6 +62,7 @@ async function request(path, { method = "GET", token, json, form } = {}) {
       response.status
     );
   }
+
   return data;
 }
 
@@ -69,15 +72,21 @@ export const register = (username, email, password) =>
     json: { username, email, password },
   });
 
-// FastAPI's login form calls the email field "username".
 export const login = (email, password) =>
   request("/auth/login", {
     method: "POST",
     form: { username: email, password },
   });
 
-// Trailing slashes matter: FastAPI redirects "/tasks" to "/tasks/".
-export const listTasks = (token) => request("/tasks/", { token });
+// Fetch a paginated list of tasks.
+export const listTasks = (token, { skip = 0, limit = 10 } = {}) => {
+  const params = new URLSearchParams({
+    skip: String(skip),
+    limit: String(limit),
+  });
+
+  return request(`/tasks/?${params.toString()}`, { token });
+};
 
 export const createTask = (token, task) =>
   request("/tasks/", { method: "POST", token, json: task });
