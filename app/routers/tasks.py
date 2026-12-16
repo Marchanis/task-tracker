@@ -5,7 +5,7 @@ from sqlalchemy.orm import Session
 
 from app.database import get_db
 from app.models import Task, User
-from app.schemas import TaskCreate, TaskUpdate, TaskResponse
+from app.schemas import TaskCreate, TaskResponse, TaskUpdate
 from app.security import get_current_user
 
 router = APIRouter(prefix="/tasks", tags=["Tasks"])
@@ -128,4 +128,3 @@ def delete_task(
     db.delete(task)
     db.commit()
 
-    return None

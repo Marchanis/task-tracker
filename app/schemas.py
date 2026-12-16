@@ -3,6 +3,7 @@ from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, EmailStr, Field, field_validator
 
+
 # User registration
 class UserCreate(BaseModel):
     username: str = Field(min_length=3, max_length=100)
