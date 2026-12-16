@@ -1,8 +1,7 @@
 from datetime import date, datetime
 from uuid import UUID
 
-from pydantic import BaseModel, ConfigDict, EmailStr, Field
-
+from pydantic import BaseModel, ConfigDict, EmailStr, Field, field_validator
 
 # User registration
 class UserCreate(BaseModel):
@@ -35,6 +34,13 @@ class TaskUpdate(BaseModel):
     description: str | None = None
     is_completed: bool | None = None
     due_date: date | None = None
+    # The database does not allow NULL for these two, so refuse null here
+    @field_validator("title", "is_completed")
+    @classmethod
+    def must_not_be_null(cls, value):
+        if value is None:
+            raise ValueError("cannot be null")
+        return value
 
 
 # Task response
