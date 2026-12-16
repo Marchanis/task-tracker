@@ -4,6 +4,7 @@ import jwt
 
 from app.security import ALGORITHM, SECRET_KEY
 
+
 def test_register_user(client):
     response = client.post(
         "/auth/register",
