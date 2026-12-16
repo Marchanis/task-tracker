@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   ApiError,
   createTask,
@@ -30,6 +30,9 @@ export default function Dashboard({ token, onLogout }) {
   const [newDescription, setNewDescription] = useState("");
   const [newDueDate, setNewDueDate] = useState("");
 
+  // Invalidates an older pagination request after a refresh.
+  const paginationRequestId = useRef(0);
+
   const guard = useCallback(
     async (action) => {
       try {
@@ -47,7 +50,24 @@ export default function Dashboard({ token, onLogout }) {
     [onLogout]
   );
 
-  // Load the first page.
+  // Fetch the first page and reset the pagination window.
+  const refreshTasks = useCallback(async () => {
+    paginationRequestId.current += 1;
+    setLoading(true);
+    setError("");
+
+    const data = await guard(() =>
+      listTasks(token, { skip: 0, limit: PAGE_SIZE })
+    );
+
+    if (data) {
+      setTasks(data);
+      setHasMore(data.length === PAGE_SIZE);
+    }
+
+    setLoading(false);
+  }, [guard, token]);
+
   useEffect(() => {
     let cancelled = false;
 
@@ -75,7 +95,9 @@ export default function Dashboard({ token, onLogout }) {
 
   // Load the next page without replacing existing tasks.
   async function handleLoadMore() {
-    if (loadingMore || !hasMore) return;
+    if (loading || loadingMore || !hasMore) return;
+
+    const requestId = paginationRequestId.current;
 
     setError("");
     setLoadingMore(true);
@@ -87,7 +109,8 @@ export default function Dashboard({ token, onLogout }) {
       })
     );
 
-    if (data) {
+    // Ignore results from a request started before a refresh.
+    if (requestId === paginationRequestId.current && data) {
       setTasks((current) => [...current, ...data]);
       setHasMore(data.length === PAGE_SIZE);
     }
@@ -99,7 +122,7 @@ export default function Dashboard({ token, onLogout }) {
     event.preventDefault();
 
     const title = newTitle.trim();
-    if (!title) return;
+    if (!title || adding) return;
 
     setError("");
     setAdding(true);
@@ -115,10 +138,13 @@ export default function Dashboard({ token, onLogout }) {
     setAdding(false);
 
     if (created) {
-      setTasks((current) => [created, ...current]);
       setNewTitle("");
       setNewDescription("");
       setNewDueDate("");
+
+      // Refresh instead of inserting locally. This keeps the server
+      // ordering and the next pagination offset consistent.
+      await refreshTasks();
     }
   }
 
@@ -160,9 +186,8 @@ export default function Dashboard({ token, onLogout }) {
     setBusyId(null);
 
     if (result) {
-      setTasks((current) =>
-        current.filter((item) => item.id !== task.id)
-      );
+      // Refresh the first page so the next offset remains correct.
+      await refreshTasks();
     }
   }
 
@@ -302,9 +327,7 @@ export default function Dashboard({ token, onLogout }) {
             </div>
           </div>
 
-          <p className="muted">
-            Showing {tasks.length} loaded tasks
-          </p>
+          <p className="muted">Showing {tasks.length} loaded tasks</p>
 
           <label className="search-label">
             <span className="sr-only">Search tasks</span>
