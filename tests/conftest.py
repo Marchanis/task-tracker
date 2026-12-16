@@ -1,4 +1,3 @@
-
 import os
 import sys
 from pathlib import Path
@@ -13,15 +12,16 @@ from alembic import command
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(PROJECT_ROOT))
+
 # Load credentials from the project .env file.
 load_dotenv(PROJECT_ROOT / ".env")
 
 # Explicitly target the isolated test database.
 os.environ["DB_USER"] = os.getenv("POSTGRES_USER", "")
 os.environ["DB_PASSWORD"] = os.getenv("POSTGRES_PASSWORD", "")
-os.environ["DB_HOST"] = "127.0.0.1"
-os.environ["DB_PORT"] = "5433"
-os.environ["DB_NAME"] = "task_tracker_test"
+os.environ["DB_HOST"] = os.getenv("TEST_DB_HOST", "127.0.0.1")
+os.environ["DB_PORT"] = os.getenv("TEST_DB_PORT", "5433")
+os.environ["DB_NAME"] = os.getenv("TEST_DB_NAME", "task_tracker_test")
 
 # The application requires this when security.py is imported.
 if not os.getenv("JWT_SECRET_KEY"):
@@ -70,6 +70,7 @@ def db_session():
 @pytest.fixture
 def client(db_session):
     """Provide an HTTP client using the test database."""
+
     def override_get_db():
         yield db_session
 
