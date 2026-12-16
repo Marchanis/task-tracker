@@ -1,3 +1,4 @@
+
 import { useCallback, useEffect, useMemo, useState } from "react";
 import {
   ApiError,
@@ -20,10 +21,11 @@ export default function Dashboard({ token, onLogout }) {
   const [error, setError] = useState("");
   const [filter, setFilter] = useState("all");
   const [search, setSearch] = useState("");
-  const [busyId, setBusyId] = useState(null); // id of the task being changed
+  const [busyId, setBusyId] = useState(null);
   const [adding, setAdding] = useState(false);
   const [newTitle, setNewTitle] = useState("");
   const [newDescription, setNewDescription] = useState("");
+  const [newDueDate, setNewDueDate] = useState("");
 
   // Run an API action. A 401 means the token expired, so go back to login.
   const guard = useCallback(
@@ -63,15 +65,22 @@ export default function Dashboard({ token, onLogout }) {
 
     setError("");
     setAdding(true);
+
     const created = await guard(() =>
-      createTask(token, { title, description: newDescription.trim() || null })
+      createTask(token, {
+        title,
+        description: newDescription.trim() || null,
+        due_date: newDueDate || null,
+      })
     );
+
     setAdding(false);
 
     if (created) {
       setTasks((current) => [created, ...current]);
       setNewTitle("");
       setNewDescription("");
+      setNewDueDate("");
     }
   }
 
@@ -124,6 +133,7 @@ export default function Dashboard({ token, onLogout }) {
         (t.description || "").toLowerCase().includes(query);
       return matchesFilter && matchesSearch;
     });
+
     // newest first
     return [...filtered].sort(
       (a, b) => new Date(b.created_at) - new Date(a.created_at)
@@ -165,6 +175,7 @@ export default function Dashboard({ token, onLogout }) {
                 required
               />
             </label>
+
             <label>
               <span>
                 Description <span className="hint">(optional)</span>
@@ -175,6 +186,16 @@ export default function Dashboard({ token, onLogout }) {
                 rows={2}
               />
             </label>
+
+            <label>
+              Due date <span className="hint">(optional)</span>
+              <input
+                type="date"
+                value={newDueDate}
+                onChange={(e) => setNewDueDate(e.target.value)}
+              />
+            </label>
+
             <button
               type="submit"
               className="btn primary"
@@ -193,15 +214,27 @@ export default function Dashboard({ token, onLogout }) {
             </p>
           </div>
 
-          <div className="progress-wrap" aria-label={`${counts.done} of ${counts.all} tasks completed`}>
+          <div
+            className="progress-wrap"
+            aria-label={`${counts.done} of ${counts.all} tasks completed`}
+          >
             <div className="progress-label">
               <span>Completion progress</span>
-              <strong>{counts.all ? Math.round((counts.done / counts.all) * 100) : 0}%</strong>
+              <strong>
+                {counts.all
+                  ? Math.round((counts.done / counts.all) * 100)
+                  : 0}
+                %
+              </strong>
             </div>
             <div className="progress-track">
               <div
                 className="progress-fill"
-                style={{ width: `${counts.all ? (counts.done / counts.all) * 100 : 0}%` }}
+                style={{
+                  width: `${
+                    counts.all ? (counts.done / counts.all) * 100 : 0
+                  }%`,
+                }}
               />
             </div>
           </div>

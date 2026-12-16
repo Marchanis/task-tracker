@@ -1,4 +1,3 @@
-
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, status
@@ -25,6 +24,7 @@ def create_task(
     new_task = Task(
         title=task_data.title,
         description=task_data.description,
+        due_date=task_data.due_date,
         user_id=current_user.id,
     )
 

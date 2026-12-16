@@ -1,5 +1,4 @@
-
-from datetime import datetime
+from datetime import date, datetime
 from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, EmailStr, Field
@@ -27,6 +26,7 @@ class UserResponse(BaseModel):
 class TaskCreate(BaseModel):
     title: str = Field(min_length=1, max_length=255)
     description: str | None = None
+    due_date: date | None = None
 
 
 # Task update
@@ -34,6 +34,7 @@ class TaskUpdate(BaseModel):
     title: str | None = Field(default=None, min_length=1, max_length=255)
     description: str | None = None
     is_completed: bool | None = None
+    due_date: date | None = None
 
 
 # Task response
@@ -46,3 +47,4 @@ class TaskResponse(BaseModel):
     description: str | None
     is_completed: bool
     created_at: datetime
+    due_date: date | None
