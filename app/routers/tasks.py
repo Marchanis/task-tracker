@@ -1,6 +1,6 @@
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy.orm import Session
 
 from app.database import get_db
@@ -37,12 +37,17 @@ def create_task(
 
 @router.get("/", response_model=list[TaskResponse])
 def get_tasks(
+    skip: int = Query(default=0, ge=0),
+    limit: int = Query(default=10, ge=1, le=100),
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
     return (
         db.query(Task)
         .filter(Task.user_id == current_user.id)
+        .order_by(Task.created_at.desc(), Task.id.desc())
+        .offset(skip)
+        .limit(limit)
         .all()
     )
 
@@ -127,4 +132,3 @@ def delete_task(
 
     db.delete(task)
     db.commit()
-
