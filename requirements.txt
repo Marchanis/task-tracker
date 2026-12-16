@@ -8,6 +8,3 @@ pyjwt
 python-multipart
 alembic
 python-dotenv
-pytest
-ruff
-httpx2
