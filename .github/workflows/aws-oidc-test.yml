@@ -19,14 +19,21 @@ jobs:
         uses: actions/checkout@v7
 
       - name: Inspect OIDC token claims
-        env:
-          OIDC_REQUEST_URL: ${{ env.ACTIONS_ID_TOKEN_REQUEST_URL }}
-          OIDC_REQUEST_TOKEN: ${{ env.ACTIONS_ID_TOKEN_REQUEST_TOKEN }}
+        shell: bash
         run: |
-          TOKEN=$(curl -sS -G \
-            -H "Authorization: Bearer $OIDC_REQUEST_TOKEN" \
+          set -euo pipefail
+
+          if [[ -z "${ACTIONS_ID_TOKEN_REQUEST_URL:-}" || -z "${ACTIONS_ID_TOKEN_REQUEST_TOKEN:-}" ]]; then
+            echo "GitHub OIDC request environment variables are missing."
+            exit 1
+          fi
+
+          TOKEN_RESPONSE=$(curl --fail --silent --show-error --get \
+            --header "Authorization: Bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" \
             --data-urlencode "audience=sts.amazonaws.com" \
-            "$OIDC_REQUEST_URL" | jq -r '.value')
+            "$ACTIONS_ID_TOKEN_REQUEST_URL")
+
+          TOKEN=$(echo "$TOKEN_RESPONSE" | jq -er '.value')
 
           OIDC_TOKEN="$TOKEN" python3 - <<'PY'
           import os
@@ -34,7 +41,12 @@ jobs:
           import base64
 
           token = os.environ["OIDC_TOKEN"]
-          payload = token.split(".")[1]
+          parts = token.split(".")
+
+          if len(parts) != 3:
+              raise ValueError("Received an invalid OIDC token")
+
+          payload = parts[1]
           payload += "=" * (-len(payload) % 4)
 
           claims = json.loads(base64.urlsafe_b64decode(payload))
