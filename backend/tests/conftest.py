@@ -13,8 +13,7 @@ from alembic import command
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(PROJECT_ROOT))
 
-# Load credentials from the project .env file.
-load_dotenv(PROJECT_ROOT / ".env")
+load_dotenv(PROJECT_ROOT.parent / ".env")
 
 # Explicitly target the isolated test database.
 os.environ["DB_USER"] = os.getenv("POSTGRES_USER", "")
