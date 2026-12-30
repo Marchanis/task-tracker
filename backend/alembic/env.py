@@ -1,14 +1,16 @@
 import os
 from logging.config import fileConfig
 
+from pathlib import Path
+
 from alembic import context
 from dotenv import load_dotenv
 from sqlalchemy import create_engine, pool
 from sqlalchemy.engine import URL
 
-# Load variables from the project root .env file.
-# Existing environment variables take priority over .env.
-load_dotenv()
+
+PROJECT_ROOT = Path(__file__).resolve().parents[2]
+load_dotenv(PROJECT_ROOT / ".env")
 
 # Use POSTGRES_* as fallbacks when running Alembic locally.
 # Docker Compose already supplies DB_* variables to the API container.

@@ -1,0 +1,64 @@
+
+name: ECR Image Publishing
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - feat/aws-infrastructure
+
+permissions:
+  id-token: write
+  contents: read
+
+env:
+  AWS_REGION: us-east-1
+  AWS_ACCOUNT_ID: "889992886230"
+
+jobs:
+  publish:
+    name: Build and Push Images
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Configure AWS credentials
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: arn:aws:iam::889992886230:role/task-tracker-github-actions
+          aws-region: ${{ env.AWS_REGION }}
+          role-session-name: GitHubActions
+
+      - name: Verify AWS identity
+        run: aws sts get-caller-identity
+
+      - name: Login to Amazon ECR
+        id: login-ecr
+        uses: aws-actions/amazon-ecr-login@v2
+
+      - name: Set image tag
+        run: echo "IMAGE_TAG=${GITHUB_SHA}" >> "$GITHUB_ENV"
+
+      - name: Build API image
+        run: |
+          docker build \
+            -t "${{ env.AWS_ACCOUNT_ID }}.dkr.ecr.${{ env.AWS_REGION }}.amazonaws.com/task-tracker-api:${IMAGE_TAG}" \
+            ./backend
+
+      - name: Build frontend image
+        run: |
+          docker build \
+            -t "${{ env.AWS_ACCOUNT_ID }}.dkr.ecr.${{ env.AWS_REGION }}.amazonaws.com/task-tracker-frontend:${IMAGE_TAG}" \
+            ./frontend
+
+      - name: Push API image
+        run: |
+          docker push \
+            "${{ env.AWS_ACCOUNT_ID }}.dkr.ecr.${{ env.AWS_REGION }}.amazonaws.com/task-tracker-api:${IMAGE_TAG}"
+
+      - name: Push frontend image
+        run: |
+          docker push \
+            "${{ env.AWS_ACCOUNT_ID }}.dkr.ecr.${{ env.AWS_REGION }}.amazonaws.com/task-tracker-frontend:${IMAGE_TAG}"
