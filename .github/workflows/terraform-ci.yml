@@ -33,8 +33,8 @@ jobs:
       - name: Check formatting
         run: terraform fmt -check -recursive
 
-      - name: Initialize Terraform
-        run: terraform init -backend=false
+      - name: Initialize Foundation
+        run: terraform -chdir=foundation init -backend=false
 
-      - name: Validate Terraform
-        run: terraform validate
+      - name: Validate Foundation
+        run: terraform -chdir=foundation validate
