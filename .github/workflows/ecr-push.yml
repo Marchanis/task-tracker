@@ -1,11 +1,7 @@
-
 name: ECR Image Publishing
 
 on:
-  workflow_dispatch:
-  push:
-    branches:
-      - feat/aws-infrastructure
+  workflow_call:
 
 permissions:
   id-token: write
@@ -41,24 +37,59 @@ jobs:
       - name: Set image tag
         run: echo "IMAGE_TAG=${GITHUB_SHA}" >> "$GITHUB_ENV"
 
+      - name: Check whether images already exist
+        id: check-images
+        run: |
+          API_TAG=$(aws ecr batch-get-image \
+            --repository-name task-tracker-api \
+            --image-ids imageTag="${IMAGE_TAG}" \
+            --query 'images[0].imageId.imageTag' \
+            --output text)
+
+          FRONTEND_TAG=$(aws ecr batch-get-image \
+            --repository-name task-tracker-frontend \
+            --image-ids imageTag="${IMAGE_TAG}" \
+            --query 'images[0].imageId.imageTag' \
+            --output text)
+
+          if [[ "$API_TAG" == "$IMAGE_TAG" ]]; then
+            echo "api_exists=true" >> "$GITHUB_OUTPUT"
+            echo "API image already exists; skipping its build and push."
+          else
+            echo "api_exists=false" >> "$GITHUB_OUTPUT"
+            echo "API image does not exist; it will be built and pushed."
+          fi
+
+          if [[ "$FRONTEND_TAG" == "$IMAGE_TAG" ]]; then
+            echo "frontend_exists=true" >> "$GITHUB_OUTPUT"
+            echo "Frontend image already exists; skipping its build and push."
+          else
+            echo "frontend_exists=false" >> "$GITHUB_OUTPUT"
+            echo "Frontend image does not exist; it will be built and pushed."
+          fi
+
       - name: Build API image
+        if: steps.check-images.outputs.api_exists != 'true'
         run: |
           docker build \
             -t "${{ env.AWS_ACCOUNT_ID }}.dkr.ecr.${{ env.AWS_REGION }}.amazonaws.com/task-tracker-api:${IMAGE_TAG}" \
             ./backend
 
       - name: Build frontend image
+        if: steps.check-images.outputs.frontend_exists != 'true'
         run: |
           docker build \
             -t "${{ env.AWS_ACCOUNT_ID }}.dkr.ecr.${{ env.AWS_REGION }}.amazonaws.com/task-tracker-frontend:${IMAGE_TAG}" \
             ./frontend
 
       - name: Push API image
+        if: steps.check-images.outputs.api_exists != 'true'
         run: |
           docker push \
             "${{ env.AWS_ACCOUNT_ID }}.dkr.ecr.${{ env.AWS_REGION }}.amazonaws.com/task-tracker-api:${IMAGE_TAG}"
 
       - name: Push frontend image
+        if: steps.check-images.outputs.frontend_exists != 'true'
         run: |
           docker push \
             "${{ env.AWS_ACCOUNT_ID }}.dkr.ecr.${{ env.AWS_REGION }}.amazonaws.com/task-tracker-frontend:${IMAGE_TAG}"
