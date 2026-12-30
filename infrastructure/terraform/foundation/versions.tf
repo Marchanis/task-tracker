@@ -10,7 +10,7 @@ terraform {
 
   backend "s3" {
     bucket       = "flask-terraform-state-sall"
-    key          = "task-tracker/terraform.tfstate"
+    key          = "foundation/terraform.tfstate"
     region       = "us-east-1"
     encrypt      = true
     use_lockfile = true
