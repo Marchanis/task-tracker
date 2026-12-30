@@ -1,11 +1,7 @@
-
 name: ECR Image Publishing
 
 on:
-  workflow_dispatch:
-  push:
-    branches:
-      - feat/aws-infrastructure
+  workflow_call:
 
 permissions:
   id-token: write

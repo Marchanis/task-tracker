@@ -162,3 +162,15 @@ jobs:
           severity: HIGH,CRITICAL
           ignore-unfixed: true
           exit-code: "1"
+  publish-ecr:
+    name: Publish Images to ECR
+    needs:
+      - lint
+      - test
+      - frontend-build
+      - security-scan
+    if: github.event_name == 'push' && github.ref == 'refs/heads/feat/aws-infrastructure'
+    uses: ./.github/workflows/ecr-push.yml
+    permissions:
+      contents: read
+      id-token: write
