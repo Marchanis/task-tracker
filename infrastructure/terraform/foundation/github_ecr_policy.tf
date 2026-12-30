@@ -30,8 +30,8 @@ resource "aws_iam_policy" "github_ecr_push" {
         ]
 
         Resource = [
-          "arn:aws:ecr:us-east-1:889992886230:repository/task-tracker-api",
-          "arn:aws:ecr:us-east-1:889992886230:repository/task-tracker-frontend"
+          aws_ecr_repository.api.arn,
+          aws_ecr_repository.frontend.arn
         ]
       }
     ]
