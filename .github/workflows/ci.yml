@@ -6,6 +6,7 @@ on:
       - main
       - "ci/**"
       - "feat/**"
+      - "test/**"
   pull_request:
     branches:
       - main
@@ -169,7 +170,7 @@ jobs:
       - test
       - frontend-build
       - security-scan
-    if: github.event_name == 'push' && github.ref == 'refs/heads/feat/aws-infrastructure'
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     uses: ./.github/workflows/ecr-push.yml
     permissions:
       contents: read

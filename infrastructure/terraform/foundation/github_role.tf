@@ -17,7 +17,7 @@ data "aws_iam_policy_document" "github_actions_trust" {
     condition {
       test     = "StringEquals"
       variable = "token.actions.githubusercontent.com:sub"
-      values   = ["repo:Marchanis@118909843/task-tracker@1493864318:ref:refs/heads/feat/aws-infrastructure"]
+      values   = ["repo:Marchanis@118909843/task-tracker@1493864318:ref:refs/heads/main"]
     }
   }
 }
