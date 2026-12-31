@@ -6,7 +6,6 @@ on:
       - main
       - "ci/**"
       - "feat/**"
-      - "test/**"
   pull_request:
     branches:
       - main
