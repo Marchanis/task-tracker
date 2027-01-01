@@ -1,3 +1,4 @@
+data "aws_caller_identity" "current" {}
 resource "aws_ecs_cluster" "this" {
   name = "${var.project_name}-cluster"
 
@@ -31,7 +32,7 @@ resource "aws_iam_role_policy_attachment" "task_execution" {
   policy_arn = "arn:aws:iam::aws:policy/service-role/AmazonECSTaskExecutionRolePolicy"
 }
 
-# Application task role.
+# API application task role.
 resource "aws_iam_role" "task" {
   name = "${var.project_name}-task-role"
 
@@ -48,6 +49,42 @@ resource "aws_iam_role" "task" {
 
   tags = {
     Name = "${var.project_name}-task-role"
+  }
+}
+
+resource "aws_iam_role_policy" "api_rds_iam_auth" {
+  name = "${var.project_name}-api-rds-iam-auth"
+  role = aws_iam_role.task.id
+
+  policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [{
+      Effect = "Allow"
+      Action = [
+        "rds-db:connect"
+      ]
+      Resource = "arn:aws:rds-db:${var.aws_region}:${data.aws_caller_identity.current.account_id}:dbuser:${var.rds_db_resource_id}/task_tracker_app"
+    }]
+  })
+}
+
+# Frontend task role: intentionally has no additional AWS permissions.
+resource "aws_iam_role" "frontend" {
+  name = "${var.project_name}-frontend-task-role"
+
+  assume_role_policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [{
+      Effect = "Allow"
+      Principal = {
+        Service = "ecs-tasks.amazonaws.com"
+      }
+      Action = "sts:AssumeRole"
+    }]
+  })
+
+  tags = {
+    Name = "${var.project_name}-frontend-task-role"
   }
 }
 
@@ -132,22 +169,6 @@ resource "aws_iam_role_policy" "db_init_application_secret" {
   })
 }
 
-# API execution role needs permission to retrieve its application secret.
-resource "aws_iam_role_policy" "api_secret_access" {
-  name = "${var.project_name}-api-secret-access"
-  role = aws_iam_role.task_execution.id
-
-  policy = jsonencode({
-    Version = "2012-10-17"
-    Statement = [{
-      Effect = "Allow"
-      Action = [
-        "secretsmanager:GetSecretValue"
-      ]
-      Resource = var.application_secret_arn
-    }]
-  })
-}
 
 # API task definition.
 resource "aws_ecs_task_definition" "api" {
@@ -169,6 +190,10 @@ resource "aws_ecs_task_definition" "api" {
 
       environment = [
         {
+          name  = "AWS_REGION"
+          value = var.aws_region
+        },
+        {
           name  = "DB_HOST"
           value = var.db_host
         },
@@ -179,17 +204,14 @@ resource "aws_ecs_task_definition" "api" {
         {
           name  = "DB_NAME"
           value = var.database_name
-        }
-      ]
-
-      secrets = [
-        {
-          name      = "DB_USER"
-          valueFrom = "${var.application_secret_arn}:username::"
         },
         {
-          name      = "DB_PASSWORD"
-          valueFrom = "${var.application_secret_arn}:password::"
+          name  = "DB_USER"
+          value = "task_tracker_app"
+        },
+        {
+          name  = "DB_IAM_AUTH_ENABLED"
+          value = "true"
         }
       ]
 
@@ -242,11 +264,11 @@ resource "aws_ecs_task_definition" "db_init" {
           value = var.aws_region
         },
         {
-          name  = "RDS_MASTER_SECRET_ARN"
+          name  = "MASTER_CREDENTIALS_REF"
           value = var.rds_master_secret_arn
         },
         {
-          name  = "APPLICATION_SECRET_ARN"
+          name  = "APP_CREDENTIALS_REF"
           value = var.application_secret_arn
         },
         {
@@ -278,7 +300,7 @@ resource "aws_ecs_task_definition" "frontend" {
   memory = 512
 
   execution_role_arn = aws_iam_role.task_execution.arn
-  task_role_arn      = aws_iam_role.task.arn
+  task_role_arn      = aws_iam_role.frontend.arn
 
   container_definitions = jsonencode([
     {
@@ -328,7 +350,7 @@ resource "aws_ecs_service" "api" {
 
   depends_on = [
     aws_iam_role_policy_attachment.task_execution,
-    aws_iam_role_policy.api_secret_access
+    aws_iam_role_policy.api_rds_iam_auth
   ]
 }
 

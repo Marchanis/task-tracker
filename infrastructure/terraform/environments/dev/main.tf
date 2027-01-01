@@ -58,9 +58,10 @@ module "ecs" {
   rds_master_secret_arn  = module.rds.db_master_secret_arn
   application_secret_arn = module.secrets.database_secret_arn
 
-  db_host       = module.rds.db_instance_address
-  db_port       = module.rds.db_instance_port
-  database_name = var.database_name
+  db_host            = module.rds.db_instance_address
+  db_port            = module.rds.db_instance_port
+  database_name      = var.database_name
+  rds_db_resource_id = module.rds.db_instance_resource_id
 }
 
 

@@ -14,10 +14,11 @@ resource "aws_db_instance" "this" {
   engine_version = "17"
   instance_class = var.instance_class
 
-  allocated_storage     = 20
-  max_allocated_storage = 20
-  storage_type          = "gp3"
-  storage_encrypted     = true
+  allocated_storage                   = 20
+  max_allocated_storage               = 20
+  storage_type                        = "gp3"
+  storage_encrypted                   = true
+  iam_database_authentication_enabled = true
 
   db_name  = var.database_name
   username = var.master_username

@@ -1,4 +1,3 @@
-
 data "aws_iam_policy_document" "terraform_plan_ec2" {
   statement {
     effect = "Allow"
@@ -417,10 +416,15 @@ data "aws_iam_policy_document" "terraform_apply_iam" {
   }
 
   statement {
-    sid       = "PassRolesToEcsTasks"
-    effect    = "Allow"
-    actions   = ["iam:PassRole"]
-    resources = ["arn:aws:iam::*:role/task-tracker-*"]
+    sid     = "PassRolesToEcsTasks"
+    effect  = "Allow"
+    actions = ["iam:PassRole"]
+    resources = [
+      "arn:aws:iam::889992886230:role/task-tracker-task-execution-role",
+      "arn:aws:iam::889992886230:role/task-tracker-task-role",
+      "arn:aws:iam::889992886230:role/task-tracker-db-init-role",
+      "arn:aws:iam::889992886230:role/task-tracker-frontend-task-role",
+    ]
 
     condition {
       test     = "StringEquals"

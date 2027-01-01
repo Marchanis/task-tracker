@@ -64,3 +64,8 @@ variable "database_name" {
   description = "Application database name"
   type        = string
 }
+
+variable "rds_db_resource_id" {
+  description = "RDS DB resource ID used for IAM database authentication"
+  type        = string
+}

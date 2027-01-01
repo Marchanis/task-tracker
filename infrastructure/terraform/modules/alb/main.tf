@@ -1,7 +1,8 @@
 resource "aws_lb" "this" {
-  name               = "${var.project_name}-alb"
-  internal           = false
-  load_balancer_type = "application"
+  name                       = "${var.project_name}-alb"
+  internal                   = false
+  load_balancer_type         = "application"
+  drop_invalid_header_fields = true
 
   security_groups = [var.security_group_id]
   subnets         = var.public_subnet_ids

@@ -15,8 +15,8 @@ def get_secret(client, secret_arn):
 
 def main():
     region = os.environ["AWS_REGION"]
-    master_secret_arn = os.environ["RDS_MASTER_SECRET_ARN"]
-    application_secret_arn = os.environ["APPLICATION_SECRET_ARN"]
+    master_secret_arn = os.environ["MASTER_CREDENTIALS_REF"]
+    application_secret_arn = os.environ["APP_CREDENTIALS_REF"]
     database_name = os.environ["DB_NAME"]
 
     secrets_client = boto3.client("secretsmanager", region_name=region)
@@ -66,6 +66,12 @@ def main():
                 sql.SQL("GRANT CONNECT, TEMPORARY ON DATABASE {} TO {}").format(
                     sql.Identifier(database_name),
                     sql.Identifier(app_username),
+                )
+            )
+
+            cursor.execute(
+                sql.SQL("GRANT rds_iam TO {}").format(
+                    sql.Identifier(app_username)
                 )
             )
 

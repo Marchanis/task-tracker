@@ -22,3 +22,8 @@ output "db_master_secret_arn" {
   description = "ARN of the RDS-managed master credentials secret"
   value       = aws_db_instance.this.master_user_secret[0].secret_arn
 }
+
+output "db_instance_resource_id" {
+  description = "Unique AWS resource ID of the RDS instance for IAM authentication"
+  value       = aws_db_instance.this.resource_id
+}
