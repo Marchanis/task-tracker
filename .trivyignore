@@ -1,0 +1,8 @@
+# Public ALB is intentional: the application must be publicly reachable.
+AWS-0053
+
+# HTTP is accepted for this learning deployment; no custom domain or TLS certificate.
+AWS-0054
+
+# ECS requires outbound HTTPS through NAT because we are not using interface VPC endpoints.
+AWS-0104
