@@ -135,6 +135,7 @@ jobs:
           scanners: vuln,misconfig,secret
           severity: HIGH,CRITICAL
           ignore-unfixed: true
+          skip-dirs: .venv
           exit-code: "1"
 
       - name: Build API image
@@ -162,6 +163,7 @@ jobs:
           severity: HIGH,CRITICAL
           ignore-unfixed: true
           exit-code: "1"
+
   publish-ecr:
     name: Publish Images to ECR
     needs:

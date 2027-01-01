@@ -38,3 +38,9 @@ jobs:
 
       - name: Validate Foundation
         run: terraform -chdir=foundation validate
+
+      - name: Initialize Dev
+        run: terraform -chdir=environments/dev init -backend=false
+
+      - name: Validate Dev
+        run: terraform -chdir=environments/dev validate
