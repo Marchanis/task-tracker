@@ -10,13 +10,8 @@ variable "vpc_cidr" {
   default     = "10.0.0.0/16"
 }
 
-variable "api_image" {
-  description = "Full ECR image URI and tag for the API"
-  type        = string
-}
-
-variable "frontend_image" {
-  description = "Full ECR image URI and tag for the frontend"
+variable "image_tag" {
+  description = "Git commit SHA used to tag both application images"
   type        = string
 }
 

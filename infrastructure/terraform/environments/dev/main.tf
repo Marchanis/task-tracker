@@ -1,3 +1,10 @@
+locals {
+  ecr_registry = "889992886230.dkr.ecr.${var.aws_region}.amazonaws.com"
+
+  api_image      = "${local.ecr_registry}/task-tracker-api:${var.image_tag}"
+  frontend_image = "${local.ecr_registry}/task-tracker-frontend:${var.image_tag}"
+}
+
 module "network" {
   source = "../../modules/network"
 
@@ -46,8 +53,8 @@ module "ecs" {
   project_name = var.project_name
   aws_region   = var.aws_region
 
-  api_image      = var.api_image
-  frontend_image = var.frontend_image
+  api_image      = local.api_image
+  frontend_image = local.frontend_image
 
   private_subnet_ids = module.network.private_app_subnet_ids
   security_group_id  = module.security.ecs_security_group_id

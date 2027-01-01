@@ -1,4 +1,4 @@
-const BASE = "/api";
+const BASE = "";
 
 export class ApiError extends Error {
   constructor(message, status) {
